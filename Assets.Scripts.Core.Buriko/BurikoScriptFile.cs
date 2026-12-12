@@ -33,6 +33,8 @@ namespace Assets.Scripts.Core.Buriko
 
 		private byte[] dataSegment;
 
+		private readonly HashSet<int> speakerOffsets = new HashSet<int>();
+
 		private MemoryStream dataStream;
 
 		private BinaryReader dataReader;
@@ -83,6 +85,15 @@ namespace Assets.Scripts.Core.Buriko
 				lineLookup.Add(j, binaryReader.ReadInt32());
 			}
 			dataSegment = binaryReader.ReadBytes(dataSegmentLength);
+			speakerOffsets.Clear();
+			if (memoryStream.Length - memoryStream.Position >= sizeof(int)
+				&& binaryReader.ReadInt32() == BGICompiler.Compiler.BGItoMG.SpeakerIndexMagic)
+			{
+				while (memoryStream.Length - memoryStream.Position >= sizeof(int))
+				{
+					speakerOffsets.Add(binaryReader.ReadInt32());
+				}
+			}
 			binaryReader.Close();
 			memoryStream.Close();
 			dataStream = new MemoryStream(dataSegment);
@@ -348,6 +359,17 @@ namespace Assets.Scripts.Core.Buriko
 			int num = ReadVariable().IntValue();
 			BurikoTextModes textMode = (BurikoTextModes)num;
 			text3 = text3.Replace("\\n", "\n");
+			// NVL appends multiple speakers on one page. Insert the prefix as
+			// bilingual text so history and language switching see the same cue.
+			if (MODMenuNormal.ShowNVLNames && BurikoMemory.Instance.GetGlobalFlag("GADVMode").IntValue() == 0
+				&& string.IsNullOrEmpty(gameSystem.TextController.NameFormat)
+				&& (text.Length != 0 || text2.Length != 0))
+			{
+				if (text.Length != 0) text3 = text + " - " + text3;
+				if (text2.Length != 0) text4 = text2 + " - " + text4;
+				text = text2 = string.Empty;
+				gameSystem.TextController.FitSpeakerPage();
+			}
 			gameSystem.TextHistory.RegisterLine(text4, text3, text2, text);
 			gameSystem.TextController.SetText(text, text3, textMode, 1);
 			gameSystem.TextController.SetText(text2, text4, textMode, 2);
@@ -2331,9 +2353,10 @@ namespace Assets.Scripts.Core.Buriko
 		public void CommandIf()
 		{
 			SetOperationType("If");
+			int conditionPosition = Position;
 			int num = ReadVariable().IntValue();
 			int newposition = dataReader.ReadInt32();
-			if (num != 1)
+			if (num != 1 && !(speakerOffsets.Contains(conditionPosition) && MODMenuNormal.ShowNVLNames))
 			{
 				JumpToPosition(newposition);
 			}

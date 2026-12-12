@@ -33,6 +33,9 @@ namespace MOD.Scripts.UI
 		private readonly MODRadio radioArtSet;
 		private readonly MODRadio radioStretchBackgrounds;
 		private readonly MODRadio radioTextWindowModeAndCrop;
+		private readonly MODRadio radioNVLNames;
+		private const string NVLNamesKey = "07thMod.ShowNVLNames";
+		internal static bool ShowNVLNames => PlayerPrefs.GetInt(NVLNamesKey, 0) == 1;
 		private readonly MODRadio radioForceComputedLipsync;
 		private readonly MODRadio radioRyukishiExperimentalAspect;
 		private readonly MODRadio radioRyukishiExperimentalAspectScalingMode;
@@ -127,6 +130,11 @@ namespace MOD.Scripts.UI
 				new GUIContent(Loc.MODMenuNormal_49, Loc.MODMenuNormal_50), //NVL Mode | This option:\n- Makes text show across the whole screen\n
 				new GUIContent(Loc.MODMenuNormal_51, Loc.MODMenuNormal_52), //Original | This option:\n- Darkens the whole screen to emulate the original game\n- Makes text show only in a 4:3 section of the screen (narrower than NVL mode)\n
 			}, itemsPerRow: 2);
+
+			radioNVLNames = new MODRadio(Loc.NVLNames, new GUIContent[] {
+				new GUIContent(Loc.MODMenuNormal_24),
+				new GUIContent(Loc.MODMenuNormal_26, Loc.NVLNamesHint),
+			});
 
 			radioForceComputedLipsync = new MODRadio(Loc.MODMenuNormal_53, new GUIContent[] { //Force Computed Lipsync
 				new GUIContent(Loc.MODMenuNormal_54, Loc.MODMenuNormal_55), //As Fallback | Only use computed lipsync if there is no baked 'spectrum' file for a given .ogg file
@@ -269,6 +277,11 @@ namespace MOD.Scripts.UI
 			{
 				MODActions.SetTextWindowAppearance((MODActions.ModPreset) windowMode, showInfoToast: false);
 				GameSystem.Instance.SceneController.ReloadAllImages();
+			}
+
+			if (GetGlobal("GADVMode") == 0 && radioNVLNames.OnGUIFragment(ShowNVLNames ? 1 : 0) is int names)
+			{
+				PlayerPrefs.SetInt(NVLNamesKey, names);
 			}
 
 			if (this.radioRyukishiExperimentalAspect.OnGUIFragment(GetGlobal("GRyukishiMode43Aspect")) is int experimentalAspect)

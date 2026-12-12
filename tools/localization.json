@@ -210,6 +210,12 @@
 		"MODMenuNormal_45": {
 			"text": "Sprite Style"
 		},
+		"NVLNames": {
+			"text": "Speaker names in NVL and Original"
+		},
+		"NVLNamesHint": {
+			"text": "Show names inline starting with the next speaker. Long pages may use smaller text."
+		},
 		"MODMenuNormal_46": {
 			"text": "Text Window Appearance"
 		},

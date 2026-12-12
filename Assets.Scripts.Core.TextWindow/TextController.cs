@@ -89,7 +89,9 @@ namespace Assets.Scripts.Core.TextWindow
 			string text = japanesetext;
 			string text2 = englishtext;
 			bool flag = appendNext;
+			bool fitPage = restoreSpeakerFont != null;
 			TypeTextImmediately(txt);
+			if (fitPage) FitSpeakerPage();
 			FinishTyping();
 			UpdateTextArea();
 			appendNext = flag;
@@ -214,8 +216,33 @@ namespace Assets.Scripts.Core.TextWindow
 			}
 		}
 
+		private System.Action restoreSpeakerFont;
+
+		// Let TextMeshPro measure the actual rich text against the current window.
+		// Limit shrinkage to this page and respect existing automatic sizing.
+		internal void FitSpeakerPage()
+		{
+			if (TextArea.enableAutoSizing || TextArea.fontSize <= 0) return;
+
+			float size = TextArea.fontSize;
+			float min = TextArea.fontSizeMin;
+			float max = TextArea.fontSizeMax;
+			restoreSpeakerFont = () =>
+			{
+				TextArea.enableAutoSizing = false;
+				TextArea.fontSizeMin = min;
+				TextArea.fontSizeMax = max;
+				TextArea.fontSize = size;
+			};
+			TextArea.fontSizeMin = size * 0.8f;
+			TextArea.fontSizeMax = size;
+			TextArea.enableAutoSizing = true;
+		}
+
 		public void ClearText()
 		{
+			restoreSpeakerFont?.Invoke();
+			restoreSpeakerFont = null;
 			TextArea.text = string.Empty;
 			appendNext = false;
 			charList.Clear();

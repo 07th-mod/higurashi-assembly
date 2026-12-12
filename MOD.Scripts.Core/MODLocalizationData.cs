@@ -76,6 +76,8 @@ namespace MOD.Scripts.Core.Localization
 		public static string MODMenuNormal_44 => Get("MODMenuNormal_44", "Stretches backgrounds to fit the screen (Ignore Aspect Ratio)\n\nMainly for use with the Original BGs, which are in 4:3 aspect ratio.");
 		public static string MODMenuNormal_45 => Get("MODMenuNormal_45", "Sprite Style");
 		public static string MODMenuNormal_46 => Get("MODMenuNormal_46", "Text Window Appearance");
+		public static string NVLNames => Get("NVLNames", "Speaker names in NVL and Original");
+		public static string NVLNamesHint => Get("NVLNamesHint", "Show names inline starting with the next speaker. Long pages may use smaller text.");
 		public static string MODMenuNormal_47 => Get("MODMenuNormal_47", "ADV Mode");
 		public static string MODMenuNormal_48 => Get("MODMenuNormal_48", "This option:\n- Makes text show at the bottom of the screen in a textbox\n- Shows the name of the current character on the textbox\n");
 		public static string MODMenuNormal_49 => Get("MODMenuNormal_49", "NVL Mode");
