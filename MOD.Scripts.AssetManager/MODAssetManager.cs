@@ -11,8 +11,6 @@ public class MODCompileRequiredDetector
 {
 	public class ScriptInfo
 	{
-		// Old cache entries deserialize with revision 0, before separate speaker guards.
-		public int compilerRevision { get; set; }
 		public string name { get; set; }
 		#if USE_DATE
 		public DateTime lastWriteTime { get; set; }
@@ -37,7 +35,6 @@ public class MODCompileRequiredDetector
 
 				return new ScriptInfo
 				{
-					compilerRevision = 1,
 					name = Path.GetFileNameWithoutExtension(fileInfo.Name),
 					#if USE_DATE
 					lastWriteTime = fileInfo.LastWriteTime,
@@ -155,11 +152,6 @@ public class MODCompileRequiredDetector
 		// Compare the current .txt file against the last recorded information about the .txt file
 		if (oldTxtInfoDictionary.TryGetValue(txt.name, out ScriptInfo oldInfo))
 		{
-			if (oldInfo.compilerRevision != txt.compilerRevision)
-			{
-				return true;
-			}
-
 			// Compile if the file size has changed since last time
 			if (oldInfo.length != txt.length)
 			{

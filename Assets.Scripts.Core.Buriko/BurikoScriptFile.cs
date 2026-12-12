@@ -33,8 +33,6 @@ namespace Assets.Scripts.Core.Buriko
 
 		private byte[] dataSegment;
 
-		private readonly HashSet<int> speakerOffsets = new HashSet<int>();
-
 		private MemoryStream dataStream;
 
 		private BinaryReader dataReader;
@@ -85,15 +83,6 @@ namespace Assets.Scripts.Core.Buriko
 				lineLookup.Add(j, binaryReader.ReadInt32());
 			}
 			dataSegment = binaryReader.ReadBytes(dataSegmentLength);
-			speakerOffsets.Clear();
-			if (memoryStream.Length - memoryStream.Position >= sizeof(int)
-				&& binaryReader.ReadInt32() == BGICompiler.Compiler.BGItoMG.SpeakerIndexMagic)
-			{
-				while (memoryStream.Length - memoryStream.Position >= sizeof(int))
-				{
-					speakerOffsets.Add(binaryReader.ReadInt32());
-				}
-			}
 			binaryReader.Close();
 			memoryStream.Close();
 			dataStream = new MemoryStream(dataSegment);
@@ -2350,13 +2339,59 @@ namespace Assets.Scripts.Core.Buriko
 			memory.SetValue(burikoReference, var);
 		}
 
+		// Only allow if (GetGlobalFlag(GADVMode)) { OutputLine(name, NULL,
+		// name, NULL, Line_ContinueAfterTyping); } with no else branch.
+		// Inspect literal operands only. ReadVariable could execute script calls.
+		private static bool IsSpeakerCue(BinaryReader reader, int condition, int target)
+		{
+			Stream stream = reader.BaseStream;
+			long body = stream.Position;
+			try
+			{
+				stream.Position = condition;
+				if ((BurikoValueType)reader.ReadInt16() != BurikoValueType.Operation
+					|| (BurikoOperations)reader.ReadInt16() != BurikoOperations.GetGlobalFlag
+					|| (BurikoValueType)reader.ReadInt16() != BurikoValueType.Variable
+					|| reader.ReadString() != "GADVMode"
+					|| (BurikoValueType)reader.ReadInt16() != BurikoValueType.Int
+					|| reader.ReadInt32() != -1 || reader.ReadBoolean()
+					|| stream.Position + sizeof(int) != body)
+					return false;
+
+				stream.Position = body;
+				if ((BurikoCommands)reader.ReadInt16() != BurikoCommands.LineNum) return false;
+				reader.ReadInt32();
+				if ((BurikoCommands)reader.ReadInt16() != BurikoCommands.Operation
+					|| (BurikoOperations)reader.ReadInt16() != BurikoOperations.OutputLine)
+					return false;
+				for (int language = 0; language < 2; language++)
+				{
+					if ((BurikoValueType)reader.ReadInt16() != BurikoValueType.String) return false;
+					reader.ReadString();
+					if ((BurikoValueType)reader.ReadInt16() != BurikoValueType.Null) return false;
+				}
+				return (BurikoValueType)reader.ReadInt16() == BurikoValueType.Int
+					&& reader.ReadInt32() == (int)BurikoTextModes.ContinueAftertyping
+					&& (BurikoCommands)reader.ReadInt16() == BurikoCommands.Jump
+					&& reader.ReadInt32() == target && stream.Position == target;
+			}
+			catch (EndOfStreamException)
+			{
+				return false;
+			}
+			finally
+			{
+				stream.Position = body;
+			}
+		}
+
 		public void CommandIf()
 		{
 			SetOperationType("If");
 			int conditionPosition = Position;
 			int num = ReadVariable().IntValue();
 			int newposition = dataReader.ReadInt32();
-			if (num != 1 && !(speakerOffsets.Contains(conditionPosition) && MODMenuNormal.ShowNVLNames))
+			if (num != 1 && !(MODMenuNormal.ShowNVLNames && IsSpeakerCue(dataReader, conditionPosition, newposition)))
 			{
 				JumpToPosition(newposition);
 			}

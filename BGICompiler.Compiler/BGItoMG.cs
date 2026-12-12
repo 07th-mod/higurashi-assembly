@@ -25,8 +25,6 @@ namespace BGICompiler.Compiler
 		public static BGItoMG Instance;
 
 		private int cmdnum;
-		private readonly List<int> speakerOffsets = new List<int>();
-		public const int SpeakerIndexMagic = 0x314D414E; // NAM1
 
 		public BGItoMG(string scriptname, string outname)
 		{
@@ -61,13 +59,6 @@ namespace BGICompiler.Compiler
 				binaryWriter.Write(item.Value);
 			}
 			binaryWriter.Write(array);
-			// Older readers stop after the data segment. Keep all commands and
-			// save offsets intact, including the original ADV mode checks.
-			if (speakerOffsets.Count > 0)
-			{
-				binaryWriter.Write(SpeakerIndexMagic);
-				foreach (int offset in speakerOffsets) binaryWriter.Write(offset);
-			}
 			MODUtilityNoDeps.WriteAllBytesSemiAtomic(outname, memoryStream.ToArray());
 		}
 
@@ -159,30 +150,8 @@ namespace BGICompiler.Compiler
 			}
 		}
 
-		// Only index a single bilingual name cue, never a style or page break.
-		private static bool IsSpeakerCue(ITree tree)
-		{
-			ITree condition = tree.GetChild(0);
-			if (condition.Text != "TYPEFUNCTION") return false;
-			ITree call = condition.GetChild(0);
-			if (call.GetChild(0).Text != "GetGlobalFlag" || call.ChildCount != 2) return false;
-			ITree flag = call.GetChild(1).GetChild(0);
-			if (flag.Text != "TYPEVARIABLE" || flag.GetChild(0).GetChild(0).Text != "GADVMode") return false;
-
-			ITree body = tree.GetChild(1);
-			if (body.ChildCount != 1 || tree.GetChild(2).ChildCount != 0) return false;
-			ITree op = body.GetChild(0);
-			if (op.Text != "OPERATION" || op.GetChild(0).Text != "OutputLine" || op.ChildCount != 2) return false;
-			ITree args = op.GetChild(1);
-			return args.ChildCount == 5 && args.GetChild(0).Text == "TYPESTRING"
-				&& args.GetChild(1).Text == "TYPENULL" && args.GetChild(2).Text == "TYPESTRING"
-				&& args.GetChild(3).Text == "TYPENULL" && args.GetChild(4).Text == "TYPEINT"
-				&& args.GetChild(4).GetChild(0).Text == ((int)BurikoTextModes.ContinueAftertyping).ToString();
-		}
-
 		public void ParseIf(ITree tree)
 		{
-			if (IsSpeakerCue(tree)) speakerOffsets.Add((int)Mstream.Position + sizeof(short));
 			BGIValue bGIValue = new BGIValue(tree.GetChild(0));
 			Output.Write((short)3);
 			bGIValue.Output();
